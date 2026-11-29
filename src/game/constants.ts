@@ -48,11 +48,31 @@ export const COMPANION_LOOK = {
   originY: 0.45,
 } as const;
 
-/** 胸口朱砂符，相对躯干。翻面时水平镜像，仍贴在身前。只表示冲刺冷却，不改冲刺。 */
+/**
+ * 胸口符纸，相对躯干。翻面时只水平镜像这个偏移，仍贴在身前。
+ * 游戏贴图最近邻缩到下面的 6×10。纸面已经铺到贴图边缘，原点仍是中心，不用另挪。
+ * 只表示冲刺冷却，不改冲刺。
+ */
 export const TALISMAN_OFFSET_X = 4;
 export const TALISMAN_OFFSET_Y = -8;
 export const TALISMAN_WIDTH = 6;
 export const TALISMAN_HEIGHT = 10;
+
+/** 三态符纸。能冲、冷却、冲刺中各一张，纸上没有字。 */
+export const TALISMAN_LOOKS = {
+  ready: {
+    texture: 'talisman-ready',
+    file: 'art/player/talisman_ready.png',
+  },
+  cooldown: {
+    texture: 'talisman-cooldown',
+    file: 'art/player/talisman_cooldown.png',
+  },
+  dash: {
+    texture: 'talisman-dash',
+    file: 'art/player/talisman_dash.png',
+  },
+} as const;
 
 /** 招摇之山地面，和画布一样大。中间石板比原图略提亮，边角没有抬。 */
 export const GROUND_LOOK = {
@@ -170,7 +190,10 @@ export const COLOR_PLAYER_ROBE = 0x4a433c;
 export const COLOR_PLAYER_HOOD = 0x161310;
 export const COLOR_PLAYER_HEM = 0x2e2925;
 export const COLOR_PLAYER_FACE = 0xd5c8b4;
-/** 朱砂。这是画面里饱和度最高的颜色，用来标出玩家。 */
+/**
+ * 朱砂。这是画面里饱和度最高的颜色，用来标出玩家。
+ * 血条和冲刺按钮仍用这三色。胸口符纸改读贴图，不再用色块填这几个值。
+ */
 export const COLOR_TALISMAN_READY = 0xc44536;
 export const COLOR_TALISMAN_COOLDOWN = 0x5c342e;
 export const COLOR_TALISMAN_DASH = 0xeadcc8;
