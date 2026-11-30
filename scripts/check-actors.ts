@@ -21,7 +21,9 @@ import {
   PLAYER_MAX_HP,
   PLAYER_MOVE_SPEED,
   TALISMAN_HEIGHT,
+  TALISMAN_LOOKS,
   TALISMAN_OFFSET_X,
+  TALISMAN_OFFSET_Y,
   TALISMAN_WIDTH,
   TRAIL_FADE_MS,
   WHIP_SECTOR_DEGREES,
@@ -92,10 +94,34 @@ assert(DASH_SLASH_RANGE === 78 && DASH_SLASH_DAMAGE === 2 && DASH_SLASH_DURATION
 assert(WHIP_SECTOR_DEGREES === 65 && COMPANION_ATTACK_RANGE === 220 && COMPANION_ATTACK_INTERVAL_MS === 640, 'whip sector stays');
 assert(ORB_PICKUP_RADIUS === 52 && PLAYER_MAX_HP === 100 && PLAYER_MOVE_SPEED === 320, 'pickup, hp, and move speed stay');
 assert(PLAYER_HALF_EXTENT === 40 && COMPANION_FOLLOW_DISTANCE === 58 && TRAIL_FADE_MS === 180, 'bounds, follow, and trail timing stay');
-assert(TALISMAN_WIDTH > 0 && TALISMAN_HEIGHT > 0 && Math.abs(TALISMAN_OFFSET_X) > 0, 'dash cooldown still has a talisman accent');
+assert(TALISMAN_WIDTH === 6 && TALISMAN_HEIGHT === 10, 'talisman display stays 6x10');
+assert(TALISMAN_OFFSET_X === 4 && TALISMAN_OFFSET_Y === -8, 'talisman offset stays at 4,-8');
+
+for (const look of Object.values(TALISMAN_LOOKS)) {
+  const png = pngSize(`public/${look.file}`);
+  const bytes = readFileSync(`public/${look.file}`);
+  assert(bytes[25] === 6, `${look.file} stays a transparent png`);
+  assert(png.w > 0 && png.w <= 128 && png.h > png.w && png.h <= 256, `${look.file} is the small game paper, got ${png.w}x${png.h}`);
+  const source = pngSize(`art/player/source/${look.file.split('/').pop()}`);
+  assert(source.w > png.w && source.h > png.h, `${look.file} source is higher-res`);
+  assert(readFileSync(`art/player/source/${look.file.split('/').pop()}`)[25] === 6, `${look.file} source stays transparent`);
+}
+const sheet = readFileSync('art/player/source/talisman_states.jpg');
+assert(sheet.byteLength > 1000, 'talisman source sheet is present');
+
+const play = new TextDecoder().decode(readFileSync('src/game/scenes/PlayScene.ts'));
+assert(!play.includes('this.talisman.setFillStyle'), 'chest talisman is no longer a filled rectangle');
+assert(play.includes('setDisplaySize(TALISMAN_WIDTH, TALISMAN_HEIGHT)'), 'talisman display size is still the old block');
+assert(
+  play.includes("paintTalisman('ready')") && play.includes("paintTalisman('cooldown')") && play.includes("paintTalisman('dash')"),
+  'ready, cooldown, and dash each have a paper',
+);
+assert(play.includes('accent.setX(flip ? -TALISMAN_OFFSET_X : TALISMAN_OFFSET_X)'), 'flip still mirrors the talisman offset');
+assert(!play.includes('talisman.setFlipX'), 'the paper mirrors by offset, same as the old rectangle');
 
 const readme = new TextDecoder().decode(readFileSync('art/actors/README.md'));
 assert(readme.includes('狌狌') && !readme.includes('狒狒') && !readme.includes('狼狼'), 'readme keeps the companion name');
+assert(readme.includes('6×10') && readme.includes('talisman_ready.png'), 'readme records the chest paper size');
 
 if (failed > 0) {
   throw new Error(`${failed} actor check(s) failed`);

@@ -15,8 +15,6 @@ import {
   ACTOR_SPRITE_DISPLAY_SIZE,
   COLOR_HINT,
   COLOR_MALACHITE,
-  COLOR_TALISMAN_COOLDOWN,
-  COLOR_TALISMAN_DASH,
   COLOR_TALISMAN_READY,
   COMPANION_LOOK,
   DASH_SLASH_LOOK,
@@ -43,6 +41,7 @@ import {
   REROLLS_PER_RUN,
   RUN_DURATION_MS,
   TALISMAN_HEIGHT,
+  TALISMAN_LOOKS,
   TALISMAN_OFFSET_X,
   TALISMAN_OFFSET_Y,
   TALISMAN_WIDTH,
@@ -92,7 +91,7 @@ export class PlayScene extends Phaser.Scene {
   private offer: CardId[] | null = null;
   private playerSprite!: Phaser.GameObjects.Sprite;
   private companionSprite!: Phaser.GameObjects.Sprite;
-  private talisman!: Phaser.GameObjects.Rectangle;
+  private talisman!: Phaser.GameObjects.Sprite;
   private up!: Phaser.Input.Keyboard.Key;
   private down!: Phaser.Input.Keyboard.Key;
   private left!: Phaser.Input.Keyboard.Key;
@@ -114,6 +113,9 @@ export class PlayScene extends Phaser.Scene {
   preload(): void {
     const base = import.meta.env.BASE_URL;
     this.load.image(PLAYER_LOOK.texture, `${base}${PLAYER_LOOK.file}`);
+    for (const look of Object.values(TALISMAN_LOOKS)) {
+      this.load.image(look.texture, `${base}${look.file}`);
+    }
     this.load.image(COMPANION_LOOK.texture, `${base}${COMPANION_LOOK.file}`);
     this.load.image(GROUND_LOOK.texture, `${base}${GROUND_LOOK.file}`);
     this.load.image(WHIP_VINE_LOOK.texture, `${base}${WHIP_VINE_LOOK.file}`);
@@ -260,12 +262,12 @@ export class PlayScene extends Phaser.Scene {
     this.faceActor(this.playerSprite, PLAYER_LOOK, aimX, this.talisman);
 
     if (step.bursting) {
-      this.talisman.setFillStyle(COLOR_TALISMAN_DASH);
+      this.paintTalisman('dash');
       this.leaveTrail(fromX, fromY);
     } else if (step.dashReady) {
-      this.talisman.setFillStyle(COLOR_TALISMAN_READY);
+      this.paintTalisman('ready');
     } else {
-      this.talisman.setFillStyle(COLOR_TALISMAN_COOLDOWN);
+      this.paintTalisman('cooldown');
     }
     this.touch.syncDash(step.dashReady, step.bursting, this.motion.cooldownRemainingMs);
 
@@ -315,16 +317,15 @@ export class PlayScene extends Phaser.Scene {
 
   private createPlayer(x: number, y: number): Phaser.GameObjects.Container {
     this.textures.get(PLAYER_LOOK.texture).setFilter(Phaser.Textures.FilterMode.NEAREST);
+    for (const look of Object.values(TALISMAN_LOOKS)) {
+      this.textures.get(look.texture).setFilter(Phaser.Textures.FilterMode.NEAREST);
+    }
     const sprite = this.add.sprite(0, 0, PLAYER_LOOK.texture);
     this.playerSprite = sprite;
     this.placeActorSprite(sprite, PLAYER_LOOK, false);
-    this.talisman = this.add.rectangle(
-      TALISMAN_OFFSET_X,
-      TALISMAN_OFFSET_Y,
-      TALISMAN_WIDTH,
-      TALISMAN_HEIGHT,
-      COLOR_TALISMAN_READY,
-    );
+    this.talisman = this.add.sprite(TALISMAN_OFFSET_X, TALISMAN_OFFSET_Y, TALISMAN_LOOKS.ready.texture);
+    this.talisman.setOrigin(0.5, 0.5);
+    this.talisman.setDisplaySize(TALISMAN_WIDTH, TALISMAN_HEIGHT);
     const player = this.add.container(x, y, [sprite, this.talisman]);
     player.setDepth(8);
     return player;
@@ -357,7 +358,7 @@ export class PlayScene extends Phaser.Scene {
     sprite: Phaser.GameObjects.Sprite,
     look: { originX: number; originY: number; facing: number },
     dirX: number,
-    accent?: Phaser.GameObjects.Rectangle,
+    accent?: Phaser.GameObjects.Sprite,
   ): void {
     const flip = actorFlipX(dirX, look.facing, ACTOR_FACING_DEADZONE, sprite.flipX);
     if (flip === sprite.flipX) {
@@ -597,7 +598,7 @@ export class PlayScene extends Phaser.Scene {
     this.player.setRotation(0);
     this.placeActorSprite(this.playerSprite, PLAYER_LOOK, false);
     this.talisman.setPosition(TALISMAN_OFFSET_X, TALISMAN_OFFSET_Y);
-    this.talisman.setFillStyle(COLOR_TALISMAN_READY);
+    this.paintTalisman('ready');
     this.placeActorSprite(this.companionSprite, COMPANION_LOOK, false);
     this.slashHit.clear();
     this.clearFloaters();
@@ -714,6 +715,17 @@ export class PlayScene extends Phaser.Scene {
         this.reroll();
       },
     });
+  }
+
+  /** 换胸口符纸。尺寸钉在原来的 6×10，不跟着源图像素走。 */
+  private paintTalisman(state: keyof typeof TALISMAN_LOOKS): void {
+    const look = TALISMAN_LOOKS[state];
+    if (this.talisman.texture.key === look.texture) {
+      return;
+    }
+    this.talisman.setTexture(look.texture);
+    this.talisman.setOrigin(0.5, 0.5);
+    this.talisman.setDisplaySize(TALISMAN_WIDTH, TALISMAN_HEIGHT);
   }
 
   private consumeDashPress(): boolean {
